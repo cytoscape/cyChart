@@ -1,39 +1,33 @@
 package org.cytoscape.cyChart.internal.charts.oneD;
 
 import java.awt.Dimension;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 
 import javax.swing.JDialog;
-import javax.swing.event.ChangeEvent;
-import javax.swing.event.ChangeListener;
 
 import org.cytoscape.cyChart.internal.model.CyChart;
 import org.cytoscape.cyChart.internal.model.CyChartManager;
-import org.cytoscape.cyChart.internal.view.SwingPanel;
 
-public class HistogramFilterDialog extends JDialog implements CyChart, ChangeListener {
+public class HistogramFilterDialog extends JDialog implements CyChart {
 
 	private static final long serialVersionUID = 1L;
-	private final CyChartManager manager;
-	private SwingPanel currentPanel;
+	private final HistogramChartController currentPanel;
 
-
-	public HistogramFilterDialog(CyChartManager mgr,String title ) {
+	public HistogramFilterDialog(CyChartManager mgr, String title) {
 		super(mgr.getOwner());
-		manager = mgr;
 		setTitle((title != null) ? title : "CyChart");
-		currentPanel = new SwingPanel(manager, this);
+		currentPanel = new HistogramChartController(mgr.getRegistrar(), mgr);
 		getContentPane().add(currentPanel);
 		setPreferredSize(new Dimension(520, 500));
 		setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
+		addWindowListener(new WindowAdapter() {
+			@Override public void windowClosed(WindowEvent e) { currentPanel.unregister(); }
+		});
 		pack();
-	}
-//
-	public String getTitle(String id) { 	return getTitle();	}
-	public SwingPanel getPanel(String id) { return currentPanel;	}
-
-	@Override public void stateChanged(ChangeEvent e) {
-		String ttl = currentPanel.getTitle();
-		setTitle((ttl != null) ? ttl : "CyChart");
+		setLocationRelativeTo(getOwner());
 	}
 
+	public String getTitle(String id) 					{ return getTitle(); }
+	public HistogramChartController getPanel(String id) { return currentPanel; }
 }

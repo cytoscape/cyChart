@@ -1,44 +1,35 @@
 package org.cytoscape.cyChart.internal.charts.twoD;
 
 import java.awt.Dimension;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 
 import javax.swing.JDialog;
-import javax.swing.event.ChangeEvent;
-import javax.swing.event.ChangeListener;
 
 import org.cytoscape.cyChart.internal.model.CyChart;
 import org.cytoscape.cyChart.internal.model.CyChartManager;
 
-public class ScatterFilterDialog extends JDialog implements CyChart, ChangeListener {
+public class ScatterFilterDialog extends JDialog implements CyChart {
 
 	private static final long serialVersionUID = 1L;
-	private final CyChartManager manager;
-	private ScatterFilterPanel currentPanel;
-	private String initialTitle = null;
+	private final ScatterChartController currentPanel;
+	private final String initialTitle;
 
 	public ScatterFilterDialog(CyChartManager mgr, String title) {
 		super(mgr.getOwner());
-		
-		manager = mgr;
-		if (title != null) {
-			setTitle(title);
-			initialTitle = title;
-		} else  setTitle("CyChart");
-
-		currentPanel = new ScatterFilterPanel(manager, this);
+		initialTitle = title;
+		currentPanel = new ScatterChartController(mgr.getRegistrar(), mgr);
+		setTitle(title != null ? title : currentPanel.getTitle());
 		getContentPane().add(currentPanel);
 		setPreferredSize(new Dimension(520, 600));
 		setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
+		addWindowListener(new WindowAdapter() {
+			@Override public void windowClosed(WindowEvent e) { currentPanel.unregister(); }
+		});
 		pack();
-
+		setLocationRelativeTo(getOwner());
 	}
 
-	public String getTitle(String id) 				{ 	return (id == null)?  initialTitle : null;	}
-	public ScatterFilterPanel getPanel(String id) 	{ 	return (id == null)?  currentPanel : null; }
-
-	@Override public void stateChanged(ChangeEvent e) {
-		String ttl = currentPanel.getTitle();
-		setTitle((ttl != null) ? ttl : "CyChart");
-	}
-
+	public String getTitle(String id) 					{ return (id == null) ? initialTitle : null; }
+	public ScatterChartController getPanel(String id) 	{ return (id == null) ? currentPanel : null; }
 }

@@ -1,5 +1,7 @@
 package org.cytoscape.cyChart.internal.tasks;
 
+import javax.swing.SwingUtilities;
+
 import org.cytoscape.cyChart.internal.charts.twoD.ScatterFilterDialog;
 import org.cytoscape.cyChart.internal.model.CyChartManager;
 import org.cytoscape.model.CyColumn;
@@ -55,8 +57,7 @@ public class ScatterFilterTask extends AbstractEmptyObservableTask {
 			CyColumn manCol = manager.getXColumn();
 			manager.setXColumnName(manCol == null ? x : manCol.getName());
 			manager.setYColumnName(y);
-			ScatterFilterDialog	chart = new ScatterFilterDialog(manager, title);
-			chart.setVisible(true);
+			SwingUtilities.invokeLater(() -> new ScatterFilterDialog(manager, title).setVisible(true));
 //		}
 				
 	}

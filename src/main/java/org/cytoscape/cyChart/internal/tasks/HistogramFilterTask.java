@@ -1,5 +1,7 @@
 package org.cytoscape.cyChart.internal.tasks;
 
+import javax.swing.SwingUtilities;
+
 import org.cytoscape.cyChart.internal.charts.oneD.HistogramFilterDialog;
 import org.cytoscape.cyChart.internal.model.CyChartManager;
 import org.cytoscape.model.CyColumn;
@@ -33,7 +35,7 @@ public class HistogramFilterTask extends AbstractEmptyObservableTask {
 //			CyNetwork net = manager.getCurrentNetwork();
 //			if (net == null) return;
 			CyTable table = manager.getCurrentTable();  // net.getDefaultNodeTable();
-			
+			if (table == null) return;
 			column = table.getColumn(xColumn);
 			if (column == null)
 				column = table.getColumn("EdgeCount");
@@ -45,13 +47,15 @@ public class HistogramFilterTask extends AbstractEmptyObservableTask {
 
 	public void run(TaskMonitor monitor) 
 	{	
-//		if (manager.getCurrentNetwork() == null) return;
 		manager.setXColumn(column);
 		monitor.setStatusMessage("Building histogram");
 		CyNetwork net = manager.getCurrentNetwork();
-		title = net.getDefaultNetworkTable().getTitle();
-		HistogramFilterDialog	dlog = new HistogramFilterDialog(manager, title);
-		dlog.setVisible(true);
-		
+		CyTable table = manager.getCurrentTable();
+		if (table != null)
+			title = table.getTitle();
+		else if (net != null)
+			title = net.getDefaultNetworkTable().getTitle();
+		final String dialogTitle = title;
+		SwingUtilities.invokeLater(() -> new HistogramFilterDialog(manager, dialogTitle).setVisible(true));
 	}
 }

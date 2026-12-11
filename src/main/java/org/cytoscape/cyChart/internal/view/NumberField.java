@@ -1,84 +1,88 @@
 package org.cytoscape.cyChart.internal.view;
 
-import java.math.BigDecimal;
+import java.awt.Font;
+import java.awt.event.FocusAdapter;
+import java.awt.event.FocusEvent;
+import java.awt.event.KeyAdapter;
+import java.awt.event.KeyEvent;
+import java.text.DecimalFormat;
 import java.text.NumberFormat;
 import java.text.ParseException;
+import java.util.function.DoubleConsumer;
 
-import org.cytoscape.cyChart.internal.charts.AbstractChartController;
-
-import javafx.beans.property.ObjectProperty;
-import javafx.beans.property.SimpleObjectProperty;
-import javafx.scene.control.TextField;
-
+import javax.swing.JTextField;
+import javax.swing.SwingConstants;
 
 /**
- * Created by pedro_000 on 2/6/2015.
+ * A text field holding a number.  The value is committed when the user hits
+ * Return or leaves the field; then the listener is told.  Setting the number
+ * from code doesn't tell the listener.
  */
+public class NumberField extends JTextField {
+	private static final long serialVersionUID = 1L;
+	private static final NumberFormat PLAIN = new DecimalFormat("#,##0.###");
+	private static final NumberFormat SMALL = new DecimalFormat("0.###E0");
 
-public class NumberField extends TextField
-{
-        private final NumberFormat nf;
-        private ObjectProperty<BigDecimal> number = new SimpleObjectProperty<>();
-        public final BigDecimal getNumber() 				{       return number.get();        }
-        public final void setNumber(BigDecimal value) 		{       number.set(value);       }
-        public final void setNumber(double value) 			{       number.set(new BigDecimal(value));       }
-        public ObjectProperty<BigDecimal> numberProperty() 	{       return number;       }
-        AbstractChartController controller;
-        
-        public NumberField(AbstractChartController contrl) {            this(BigDecimal.ZERO, contrl);    }
-        public NumberField(BigDecimal value, AbstractChartController contrl) {
-            this(value, NumberFormat.getInstance(), contrl);
-            initHandlers();
-        }
-        public NumberField(BigDecimal value, NumberFormat nf, AbstractChartController contrl) {
-            super();
-            this.nf = nf;
-            controller = contrl; 
-            setStyle(getStyle() + "-fx-text-alignment:RIGHT;");			// NOOP  ???
-            initHandlers();
-            setNumber(value);
-        }
-         
-        private void initHandlers() {
+	private final DoubleConsumer onEdit;
+	private double number = 0;
 
-        	// try to parse when focus is lost or RETURN is hit
-            setOnAction(arg0-> {    parseAndFormatInput();  }   );
-            focusedProperty().addListener((obs, old, nVal) ->{ if (!nVal.booleanValue())  parseAndFormatInput();        });
-            // Set text in field if BigDecimal property is changed from outside.
-              numberProperty().addListener((obs, old, nVal) ->{  textChanged(nVal);      });
+	public NumberField(DoubleConsumer onEdit) {
+		super(6);
+		this.onEdit = onEdit;
+		setHorizontalAlignment(SwingConstants.RIGHT);
+		setFont(getFont().deriveFont(Font.PLAIN, 10f));
+		setText(format(number));
 
-            setOnKeyTyped(event ->			 // watch out for bad key input
-            {
-            	if (event.getCharacter().isEmpty()) return;
-            	char c = event.getCharacter().charAt(0);
-            	if (!(Character.isDigit(c) || c == Character.DECIMAL_DIGIT_NUMBER || ('.' == c)))
-            		event.consume();
-            });
-        }
+		addActionListener(e -> commit());
+		addFocusListener(new FocusAdapter() {
+			@Override public void focusLost(FocusEvent e) { commit(); }
+		});
+		// Only characters that can be part of a number
+		addKeyListener(new KeyAdapter() {
+			@Override public void keyTyped(KeyEvent e) {
+				char c = e.getKeyChar();
+				if (Character.isISOControl(c)) return;
+				if (!(Character.isDigit(c) || c == '.' || c == ',' || c == '-' || c == 'e' || c == 'E'))
+					e.consume();
+			}
+		});
+	}
 
-        private void textChanged(BigDecimal nVal) {
-        	String str = nf.format(nVal);
-        	setText(str);
-        	controller.fieldChanged(str,getId());
-	
+	public double getNumber() 	{ return number; }
+
+	public void setNumber(double value) {
+		if (Double.isNaN(value) || Double.isInfinite(value)) return;
+		number = value;
+		setText(format(value));
+	}
+
+	private void commit() {
+		String text = getText().trim();
+		if (text.isEmpty()) {
+			setText(format(number));
+			return;
 		}
-/**
- * Tries to parse the user input to a number according to the provided
- * NumberFormat
- */
-        private void parseAndFormatInput() {
-            try {                
-            	String input = getText();
-                if (input == null || input.length() == 0)     return;
-                Number parsedNumber = nf.parse(input);
-                BigDecimal newValue = new BigDecimal(parsedNumber.toString());
-                setNumber(newValue);
-                controller.fieldEdited(getId(), newValue);
-                selectAll();
-            } catch (ParseException ex) {
-// If parsing fails keep old number
-                setText(nf.format(number.get()));
-            }
-        }
-    }
+		double value;
+		try {
+			value = Double.parseDouble(text.replace(",", ""));
+		} catch (NumberFormatException e) {
+			try {
+				value = PLAIN.parse(text).doubleValue();
+			} catch (ParseException ex) {
+				setText(format(number));		// keep the old number
+				return;
+			}
+		}
+		boolean changed = value != number;
+		setNumber(value);
+		if (changed && onEdit != null)
+			onEdit.accept(value);
+	}
 
+	public static String format(double d) {
+		double a = Math.abs(d);
+		if (a != 0 && (a < 0.001 || a >= 1e9))
+			return SMALL.format(d);
+		return PLAIN.format(d);
+	}
+}
