@@ -307,15 +307,16 @@ abstract public class AbstractChartController extends JPanel implements SetCurre
 		String x = (String) xAxisChoices.getSelectedItem();
 		if (x == null) return;
 		Range xRange = hasSelection ? new Range(startX, endX) : getXAxisRange();
+		boolean isEdges = myNetwork != null && table == myNetwork.getDefaultEdgeTable();
 		FilterBuilder builder;
 		if (twoD) {
 			String y = (String) yAxisChoices.getSelectedItem();
 			if (y == null) return;
 			Range yRange = hasSelection ? new Range(startY, endY) : getYAxisRange();
-			builder = new FilterBuilder(x, xRange, y, yRange);
+			builder = new FilterBuilder(x, xRange, y, yRange, isEdges);
 			builder.makeCompositeFilter(registrar);
 		} else {
-			builder = new FilterBuilder(x, xRange);
+			builder = new FilterBuilder(x, xRange, isEdges);
 			builder.makeSingleFilter(registrar);
 		}
 		selectFilterPanel();
