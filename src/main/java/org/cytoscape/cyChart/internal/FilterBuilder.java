@@ -23,15 +23,18 @@ public class FilterBuilder {
 	Range xRange;
 	String yColumnName;
 	Range yRange;
+	private final boolean isEdges;
 
-	public FilterBuilder(String columnName, Range r)
+	/** isEdges tells if the columns are in the edge table, otherwise the filter is for nodes */
+	public FilterBuilder(String columnName, Range r, boolean isEdges)
 	{
 		xColumnName = columnName;
 		xRange = r;
+		this.isEdges = isEdges;
 	}
-	public FilterBuilder(String xcolumn, Range xRange, String yCol, Range inYRange)
+	public FilterBuilder(String xcolumn, Range xRange, String yCol, Range inYRange, boolean isEdges)
 	{
-		this(xcolumn, xRange);
+		this(xcolumn, xRange, isEdges);
 		yColumnName = yCol;
 		yRange = inYRange;
 	}
@@ -87,12 +90,12 @@ public class FilterBuilder {
 		String criterion, columnName;
 		if (isX)
 		{
-			criterion = String.format("[ %.4f, %.4f ]", xRange.min(), xRange.max());
+			criterion = makeCriterion(xRange);
 			columnName = xColumnName;
 		}
 		else
 		{
-			criterion = String.format("[ %.4f, %.4f ]", yRange.min(), yRange.max());
+			criterion = makeCriterion(yRange);
 			columnName = yColumnName;
 		}
 		StringBuilder buildr = new StringBuilder();
@@ -102,14 +105,20 @@ public class FilterBuilder {
 		addLine(buildr,"predicate", "\"BETWEEN\"", true );
 		addLine(buildr,"criterion", criterion,true );
 		addLine(buildr,"caseSensitive", "false",true );
-		addLine(buildr,"type", "\"nodes\"",true );
+		addLine(buildr,"type", isEdges ? "\"edges\"" : "\"nodes\"",true );
 		addLine(buildr,"anyMatch", "true",true );
 		addLine(buildr,"columnName", inQuotes(columnName), false );
 		buildr.append("\n }\n}");
 		return buildr.toString();
 	 }
 			
-	private String inQuotes(String a) {		return '"' + a + '"';	}
+	/*
+	 *  The exact bounds, so the filter accepts what the chart counted.  This doesn't use
+	 *  String.format, as it rounds and writes a decimal comma in some locales.
+	 */
+	private static String makeCriterion(Range r) {		return "[ " + r.min() + ", " + r.max() + " ]";	}
+
+	private String inQuotes(String a) {		return '"' + a.replace("\\", "\\\\").replace("\"", "\\\"") + '"';	}
 
 		
 	void addLine(StringBuilder b, String attr, String value, boolean addComma)
