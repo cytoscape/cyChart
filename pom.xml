@@ -76,6 +76,17 @@
 				<name>Cytoscape Snapshots</name>
 				<url>https://nrnb-nexus.ucsd.edu/repository/cytoscape_snapshots/</url>
 			</repository>
+			<repository>
+				<id>cytoscape_thirdparty</id>
+				<snapshots>
+					<enabled>false</enabled>
+				</snapshots>
+				<releases>
+					<enabled>true</enabled>
+				</releases>
+				<name>Cytoscape Third Party</name>
+				<url>https://nrnb-nexus.ucsd.edu/repository/cytoscape_thirdparty/</url>
+			</repository>
 
 		</repositories>
 
